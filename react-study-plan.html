@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>React 45 集 · 精简通关表</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --bg:#ffffff;--fg:#17181a;--muted:#6b7280;--line:#e6e8eb;--card:#fafbfc;
+  --accent:#2563eb;
+  --code-fg:#2563eb;--code-bg:rgba(37,99,235,.10);
+  --watch-fg:#b45309;--watch-bg:rgba(245,158,11,.14);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0f1012;--fg:#e9eaec;--muted:#9095a0;--line:#25272c;--card:#17191c;
+    --accent:#6ea8fe;
+    --code-fg:#8cb8ff;--code-bg:rgba(110,168,254,.14);
+    --watch-fg:#f0b64a;--watch-bg:rgba(240,182,74,.14);
+  }
+}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+.wrap{max-width:880px;margin:0 auto;padding:44px 20px 90px}
+h1{font-size:26px;font-weight:600;margin:0 0 6px;letter-spacing:-.015em}
+.sub{color:var(--muted);font-size:13px;margin:0 0 26px;line-height:1.7}
+
+.stats{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px 18px;margin-bottom:34px}
+.stats-top{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--muted);margin-bottom:10px}
+.stats-top b{color:var(--fg);font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .25s ease}
+
+.stage{margin-bottom:34px}
+.stage-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:12px}
+h2{font-size:15px;font-weight:600;margin:0;letter-spacing:-.01em}
+.min{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:12.5px;color:var(--muted);margin:0 0 12px;line-height:1.7}
+.note strong{color:var(--fg);font-weight:600}
+
+.items{display:flex;flex-direction:column;gap:2px}
+.item{display:flex;gap:11px;align-items:flex-start;padding:9px 10px;border-radius:8px;cursor:pointer;transition:background .12s}
+.item:hover{background:var(--card)}
+.item input{margin:4px 0 0;width:15px;height:15px;accent-color:var(--accent);cursor:pointer;flex-shrink:0}
+.pid{font-size:12px;color:var(--muted);width:30px;flex-shrink:0;padding-top:2px;font-variant-numeric:tabular-nums}
+.body{flex:1;min-width:0}
+.title{font-size:14px;font-weight:500;line-height:1.45}
+.why{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.6}
+.meta{display:flex;gap:6px;align-items:center;flex-shrink:0;padding-top:1px}
+.time{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tag{font-size:11px;padding:1px 7px;border-radius:99px;line-height:1.6;white-space:nowrap}
+.tag-code{background:var(--code-bg);color:var(--code-fg)}
+.tag-watch{background:var(--watch-bg);color:var(--watch-fg)}
+.item input:checked~.body .title{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.item input:checked~.body .why{opacity:.5}
+
+details{border:1px solid var(--line);border-radius:12px;margin-bottom:14px;background:var(--card);overflow:hidden}
+summary{padding:13px 18px;cursor:pointer;font-size:13.5px;font-weight:500;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--muted);font-weight:400}
+details[open] summary::after{content:"–"}
+details[open] summary{border-bottom:1px solid var(--line)}
+.fold-body{padding:14px 18px 18px;font-size:12.5px;color:var(--muted);line-height:1.8}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:4px}
+.chip{border:1px solid var(--line);border-radius:6px;padding:3px 9px;font-size:12px;color:var(--fg);background:var(--bg);font-variant-numeric:tabular-nums}
+.chip span{color:var(--muted)}
+.skiplist{margin:0;padding-left:18px}
+.skiplist li{margin-bottom:7px}
+.skiplist b{color:var(--fg);font-weight:500}
+.final{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:26px;font-size:13px;color:var(--muted);line-height:1.8}
+.final b{color:var(--fg);font-weight:600}
+footer{margin-top:36px;font-size:12px;color:var(--muted);text-align:center;line-height:1.8}
+@media(max-width:600px){
+  .wrap{padding:30px 14px 70px}
+  h1{font-size:21px}
+  .why{font-size:12px}
+  .pid{display:none}
+  .stage-head{flex-wrap:wrap}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>React 45 集 · 精简通关表</h1>
+  <p class="sub">小满《React19 + Hooks + TS + zustand + 源码》｜已跳过 P1–P7（工具与原理），从 useState 起重新排序<br>核心 18 集约 3 小时 35 分，按 4 天走完</p>
+
+  <div class="stats">
+    <div class="stats-top">
+      <b id="count">0 / 18 集</b>
+      <span id="left">剩余约 3 小时 35 分</span>
+    </div>
+    <div class="bar"><i id="fill"></i></div>
+  </div>
+
+  <div id="app"></div>
+
+  <details>
+    <summary><span>低优先级 · 11 集（学完再回头，约 2 小时）</span></summary>
+    <div class="fold-body">
+      这些不是没用，是现在看性价比低。等项目里真撞上了再回来点开。
+      <div class="chips">
+        <span class="chip">P10 useImmer <span>7′</span></span>
+        <span class="chip">P12 useTransition <span>15′</span></span>
+        <span class="chip">P13 useDeferredValue <span>10′</span></span>
+        <span class="chip">P15 useLayoutEffect <span>10′</span></span>
+        <span class="chip">P27 HOC 高阶组件 <span>12′</span></span>
+        <span class="chip">P28 CreatePortal <span>6′</span></span>
+        <span class="chip">P30 css-in-js <span>16′</span></span>
+        <span class="chip">P38 路由高级操作 <span>10′</span></span>
+        <span class="chip">P39 导航 <span>13′</span></span>
+        <span class="chip">P40 边界处理 <span>5′</span></span>
+        <span class="chip">P45 Zustand 订阅 <span>7′</span></span>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary><span>确定可跳 · 4 集（45 分钟，别回头看）</span></summary>
+    <div class="fold-body">
+      <ul class="skiplist">
+        <li><b>P11 useSyncExternalStore（19′）</b>——它是 zustand / redux 的底层，等你看到 P42 顺带就懂了，单独学纯浪费。</li>
+        <li><b>P17 useImperativeHandle（14′）</b>——只在封装组件库、要给输入框暴露 focus 方法时用，业务代码几乎不碰。</li>
+        <li><b>P21 useDebugValue（7′）</b>——给自定义 Hook 在 DevTools 里挂个标签，纯调试糖。</li>
+        <li><b>P22 useId（5′）</b>——只在 SSR 里解决 id 不一致，学 Next.js 时再回来看。</li>
+      </ul>
+    </div>
+  </details>
+
+  <div class="final">
+    <b>唯一要立刻确认的：P3（tsx 语法全解，13 分钟）你跳了没？</b><br>
+    P2 环境搭建、P4 babel、P5 swc 跳过都没事。但 P3 不能跳——JSX 不是模板语法，<b>className</b>、<b>&#123;表达式&#125;</b>、<b>条件用三元</b>、<b>列表用 map</b>，这些不补，后面每一集你都在猜代码在写什么。补 13 分钟，省后面三小时 debug。
+  </div>
+
+  <footer>进度保存在本机浏览器，不跨设备同步 · 清缓存会丢</footer>
+</div>
+
+<script>
+const STAGES = [
+  {
+    title:'阶段 A · Hooks 五件套',
+    note:'日常业务 90% 的写法全在这六个里。<strong>全部跟着敲</strong>，别只看。',
+    core:true,
+    items:[
+      [8,'useState',23,'code','重点不是 API，是「为什么连点两次 +1 只加一次」和 setX(v => v+1) 什么时候必须用'],
+      [14,'useEffect',18,'code','依赖数组、清理函数、闭包读到旧值——React 第一大坑，这集看两遍'],
+      [16,'useRef',13,'code','两个用途：拿 DOM、存一个改它不会触发渲染的变量'],
+      [18,'useContext',11,'code','跨层传值；注意 value 一变，所有消费者全量重渲染'],
+      [19,'useMemo',12,'code','Vue 的 computed 在这里不存在，缓存得你自己补，这是必需品不是优化'],
+      [20,'useCallback',9,'code','只配合 memo 才有意义，单独用是无效代码']
+    ]
+  },
+  {
+    title:'阶段 B · 组件心智重建',
+    note:'Vue 有 emit 和 slot，React 只有 props 和 children。这三集是转 React 最疼的地方。',
+    core:true,
+    items:[
+      [23,'初识组件',12,'watch','组件就是返回 JSX 的函数，扫一眼就行'],
+      [24,'组件通讯',22,'code','重点：子传父靠回调。Vue 的 emit 在这不存在'],
+      [25,'受控 / 非受控组件',8,'code','表单全靠它，value + onChange，没有 v-model']
+    ]
+  },
+  {
+    title:'阶段 C · Router',
+    note:'概念你都会，只看 API 差异。<strong>可以 1.5 倍速</strong>，43 分钟一气看完。',
+    core:true,
+    items:[
+      [33,'Router 快速入门',6,'code','装包 + 三行配置，倍速'],
+      [34,'路由模式',9,'watch','history vs hash，跟 Vue Router 一个道理'],
+      [35,'Router 路由',13,'code','对照 Vue Router 看差异，别当新东西学'],
+      [36,'路由传参',9,'code','useParams / useSearchParams'],
+      [37,'路由懒加载',6,'code','lazy + Suspense，正好接 Next.js']
+    ]
+  },
+  {
+    title:'阶段 D · Zustand',
+    note:'和 pinia 几乎一一对应，学起来最快。P9 放这里是因为看完 store 才看得懂 useReducer。',
+    core:true,
+    items:[
+      [41,'Zustand 快速入门',10,'code','比 pinia 还短，一次就懂'],
+      [42,'状态处理 / immer 原理',10,'watch','搞清楚为什么非要「不可变更新」'],
+      [9,'useReducer',19,'code','放这里才看得懂——它和 store 是同一套思路'],
+      [43,'Zustand 状态简化',5,'watch','selector 写法，减少重渲染']
+    ]
+  },
+  {
+    title:'阶段 E · 按需补',
+    note:'不算进核心进度。做完 A–D 有手感了，按项目需要挑着看。',
+    core:false,
+    items:[
+      [32,'实战（组件库）',26,'code','学完 A–D 再回来做，当综合练习'],
+      [26,'异步组件',9,'code','React.lazy + Suspense，项目拆包时用'],
+      [29,'css-modules',12,'watch','和下面二选一，看团队用什么'],
+      [31,'原子化 tailwind',8,'watch','同上'],
+      [44,'Zustand 中间件',10,'watch','要把状态存 localStorage（persist）时再看'],
+      [6,'原理 vdom / fiber / diff',40,'watch','第 3 周回来看，现在不看'],
+      [7,'原理 schedule',25,'watch','看完 P6 再说']
+    ]
+  }
+];
+
+const app = document.getElementById('app');
+
+STAGES.forEach(s => {
+  const total = s.items.reduce((a, i) => a + i[2], 0);
+  const sec = document.createElement('section');
+  sec.className = 'stage';
+  sec.innerHTML =
+    '<div class="stage-head"><h2>' + s.title + '</h2><span class="min">' + total + ' 分钟</span></div>' +
+    '<p class="note">' + s.note + '</p>' +
+    '<div class="items">' +
+    s.items.map(i => {
+      const p = i[0], name = i[1], min = i[2], mode = i[3], why = i[4];
+      return '<label class="item">' +
+        '<input type="checkbox" data-p="' + p + '" data-min="' + min + '"' + (s.core ? ' data-core="1"' : '') + '>' +
+        '<span class="pid">P' + p + '</span>' +
+        '<span class="body"><span class="title">' + name + '</span><span class="why">' + why + '</span></span>' +
+        '<span class="meta"><span class="time">' + min + '′</span><span class="tag tag-' + mode + '">' + (mode === 'code' ? '敲' : '看') + '</span></span>' +
+      '</label>';
+    }).join('') +
+    '</div>';
+  app.appendChild(sec);
+});
+
+const KEY = 'react-plan-v1';
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { saved = {}; }
+
+const countEl = document.getElementById('count');
+const leftEl = document.getElementById('left');
+const fillEl = document.getElementById('fill');
+
+function fmt(m) {
+  const h = Math.floor(m / 60), r = m % 60;
+  if (!h) return r + ' 分钟';
+  return h + ' 小时' + (r ? ' ' + r + ' 分' : '');
+}
+
+function update() {
+  const core = Array.prototype.slice.call(document.querySelectorAll('input[data-core="1"]'));
+  const done = core.filter(b => b.checked);
+  const total = core.reduce((a, b) => a + Number(b.dataset.min), 0);
+  const used = done.reduce((a, b) => a + Number(b.dataset.min), 0);
+  countEl.textContent = done.length + ' / ' + core.length + ' 集';
+  leftEl.textContent = used >= total && total > 0 ? '核心已走完，去写项目' : '剩余约 ' + fmt(total - used);
+  fillEl.style.width = (total ? (used / total * 100) : 0) + '%';
+}
+
+document.querySelectorAll('input[data-p]').forEach(b => {
+  b.checked = !!saved[b.dataset.p];
+  b.addEventListener('change', () => {
+    saved[b.dataset.p] = b.checked;
+    try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+    update();
+  });
+});
+
+update();
+</script>
+</body>
+</html>
